@@ -4,6 +4,7 @@ class SyncTask {
   final String id;
   final String name;
   final int delaySeconds;
+  final String? filePath;
   TaskStatus status;
   String? error;
   final DateTime createdAt;
@@ -13,6 +14,7 @@ class SyncTask {
     required this.id,
     required this.name,
     required this.delaySeconds,
+    this.filePath,
     this.status = TaskStatus.pending,
     this.error,
     DateTime? createdAt,
@@ -23,6 +25,7 @@ class SyncTask {
         'id': id,
         'name': name,
         'delaySeconds': delaySeconds,
+        'filePath': filePath,
         'status': status.index,
         'error': error,
         'createdAt': createdAt.toIso8601String(),
@@ -33,6 +36,7 @@ class SyncTask {
         id: json['id'] as String,
         name: json['name'] as String,
         delaySeconds: json['delaySeconds'] as int,
+        filePath: json['filePath'] as String?,
         status: TaskStatus.values[json['status'] as int],
         error: json['error'] as String?,
         createdAt: DateTime.parse(json['createdAt'] as String),
@@ -45,6 +49,7 @@ class SyncTask {
     String? id,
     String? name,
     int? delaySeconds,
+    String? filePath,
     TaskStatus? status,
     String? error,
     DateTime? createdAt,
@@ -54,6 +59,7 @@ class SyncTask {
         id: id ?? this.id,
         name: name ?? this.name,
         delaySeconds: delaySeconds ?? this.delaySeconds,
+        filePath: filePath ?? this.filePath,
         status: status ?? this.status,
         error: error ?? this.error,
         createdAt: createdAt ?? this.createdAt,

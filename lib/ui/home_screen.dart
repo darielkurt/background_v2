@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../models/sync_task.dart';
 import '../models/task_queue.dart';
 import '../services/sync_coordinator.dart';
@@ -15,6 +16,8 @@ class _HomeScreenState extends State<HomeScreen> {
   TaskQueue _queue = TaskQueue.empty();
   bool _isOnline = true;
   final List<String> _eventLog = [];
+  final ImagePicker _picker = ImagePicker();
+  String? _selectedFilePath;
 
   @override
   void initState() {
@@ -58,6 +61,16 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}:${dt.second.toString().padLeft(2, '0')}';
   }
 
+  Future<void> _pickImage() async {
+    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+    if (image != null) {
+      setState(() {
+        _selectedFilePath = image.path;
+      });
+      _addToLog('Selected: ${image.name}');
+    }
+  }
+
   Future<void> _queue4Tasks() async {
     final tasks = List.generate(4, (i) {
       final delay = Random().nextInt(3) + 2; // 2-4 seconds each
@@ -65,10 +78,16 @@ class _HomeScreenState extends State<HomeScreen> {
         id: '${DateTime.now().millisecondsSinceEpoch}_$i',
         name: 'Task ${i + 1}',
         delaySeconds: delay,
+        filePath: _selectedFilePath,
       );
     });
 
     await SyncCoordinator.instance.queueTasks(tasks);
+
+    // Clear selected file after queuing
+    setState(() {
+      _selectedFilePath = null;
+    });
   }
 
   Future<void> _clearTasks() async {
@@ -92,10 +111,27 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildEventLog(),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _queue4Tasks,
-        label: const Text('Queue 4 Tasks'),
-        icon: const Icon(Icons.add),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FloatingActionButton.extended(
+            heroTag: 'pick_image',
+            onPressed: _pickImage,
+            label: Text(_selectedFilePath != null
+                ? _selectedFilePath!.split('/').last
+                : 'Pick Image'),
+            icon: Icon(_selectedFilePath != null ? Icons.check : Icons.image),
+            backgroundColor:
+                _selectedFilePath != null ? Colors.green : null,
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton.extended(
+            heroTag: 'queue_tasks',
+            onPressed: _queue4Tasks,
+            label: const Text('Queue 4 Tasks'),
+            icon: const Icon(Icons.add),
+          ),
+        ],
       ),
     );
   }
@@ -251,10 +287,18 @@ class _HomeScreenState extends State<HomeScreen> {
     return Card(
       child: ListTile(
         leading: Icon(icon, color: color),
-        title: Text(task.name),
+        title: Row(
+          children: [
+            Text(task.name),
+            if (task.filePath != null) ...[
+              const SizedBox(width: 8),
+              const Icon(Icons.attach_file, size: 16, color: Colors.grey),
+            ],
+          ],
+        ),
         subtitle: Text(
           task.status == TaskStatus.inProgress
-              ? 'Processing (${task.delaySeconds}s)...'
+              ? 'Processing${task.filePath != null ? ' (uploading file)' : ''}...'
               : task.status.name,
         ),
         trailing: task.completedAt != null

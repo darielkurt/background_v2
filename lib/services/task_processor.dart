@@ -136,8 +136,28 @@ class TaskProcessor {
     });
 
     try {
-      // Real API call to JSONPlaceholder
       _currentTaskCompleter = Completer<void>();
+
+      // Step 1: Upload file first (if exists)
+      if (task.filePath != null) {
+        await Future.any([
+          _apiService.uploadFile(task),
+          _currentTaskCompleter!.future,
+        ]);
+
+        // Check if cancelled during upload
+        if (!_isRunning || _currentTaskCompleter!.isCompleted) {
+          final freshQueue = await TaskQueueStorage.load();
+          final idx = freshQueue.tasks.indexWhere((t) => t.id == task.id);
+          if (idx != -1 && freshQueue.tasks[idx].status == TaskStatus.inProgress) {
+            freshQueue.tasks[idx].status = TaskStatus.pending;
+            await TaskQueueStorage.save(freshQueue);
+          }
+          return;
+        }
+      }
+
+      // Step 2: Then do PUT API call
       await Future.any([
         _apiService.submitTask(task),
         _currentTaskCompleter!.future,
