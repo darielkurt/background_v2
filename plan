@@ -1,0 +1,58 @@
+Success Criteria:
+
+Happy path
+in foreground
+online
+queued 4 tasks
+4 tasks success
+
+App in background
+in foreground
+online
+queued 4 tasks
+app go in to the background
+after some time
+go back to foreground
+4 tasks success
+
+Submit and forget
+in foreground
+offline
+queued 4 tasks
+app is terminated
+after some time, go online
+once online, there should be a notification that the tasks are in progress
+4 tasks success
+should receive a notification, 4 tasks success
+
+
+
+Submit and forget 2
+in foreground
+offline
+queued 4 tasks
+app is terminated
+after some time, go online
+once online, there should be a notification that the tasks are in progress
+tap the notification
+open the app
+background task is stopped and foreground main isolate should be running
+
+technically, dapat nagpapasa pasa yung foreground and background tapos dapat prioritized yung foreground kasi mas efficient and better for the tasks
+
+
+eto ung mga objectives ng prototype
+prove feasibility 
+maging aware sa mga ibat-ibang scenario or ma-define ung scenarios na we need to consider
+ma-categorize ung mga scenarios -  common(basic) scenarios , edge cases, platform specific scenarios (android, ios), etc...
+ideally, ma-cover ng prototype ung ibat-ibang scenarios (gumagana or hindi) 
+alin sa mga scenarios na ma-lilist natin ung wala na uncertainty, and alin ung may uncertainty pa
+in a way, while writing this, we are doing TDD approach
+ma-list ung mga “tests”/“scenarios”
+once maging aware tayo sa scenarios, mas meron tayo awareness where we stand, and we plan how to move forward
+
+Main concepts to prove:
+1. Background syncing
+2. Intermittent or Offline behavior while in background || app terminated (network detection)
+3. background & foreground communication
+4. persistent notification to show progress and updates when in background
