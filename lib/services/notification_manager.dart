@@ -9,6 +9,16 @@ class NotificationManager {
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
+  /// Callback for when notification is tapped (set from main.dart)
+  static void Function()? onNotificationTap;
+
+  /// Check if app was launched from notification (call before runApp)
+  static Future<bool> checkLaunchNotification() async {
+    final plugin = FlutterLocalNotificationsPlugin();
+    final details = await plugin.getNotificationAppLaunchDetails();
+    return details?.didNotificationLaunchApp ?? false;
+  }
+
   Future<void> initialize() async {
     if (_initialized) return;
 
@@ -39,8 +49,8 @@ class NotificationManager {
   }
 
   void _handleNotificationTap(NotificationResponse response) {
-    // Notification tap is handled by the app launch via singleTask
-    // The app will detect it's running and trigger foreground handoff
+    // Trigger the callback if set (handles foreground tap)
+    onNotificationTap?.call();
   }
 
   /// Update progress notification

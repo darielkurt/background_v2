@@ -66,9 +66,53 @@ class SyncCoordinator with WidgetsBindingObserver {
   /// Check for pending work when app starts (handles submit & forget scenario)
   Future<void> _checkPendingWorkOnStartup() async {
     final queue = await TaskQueueStorage.load();
+
+    // Recover any tasks stuck in inProgress (app was killed mid-task)
+    int recoveredCount = 0;
+    for (final task in queue.tasks) {
+      if (task.status == TaskStatus.inProgress) {
+        // For tasks with files that may have been partially uploaded,
+        // mark as failed to avoid duplicate uploads
+        if (task.filePath != null) {
+          task.status = TaskStatus.failed;
+          task.error = 'App was terminated mid-processing';
+        } else {
+          // API-only tasks are idempotent, safe to retry
+          task.status = TaskStatus.pending;
+        }
+        recoveredCount++;
+      }
+    }
+
+    if (recoveredCount > 0) {
+      await TaskQueueStorage.save(queue);
+      _notifyEvent('recoveredStuckTasks', {'count': recoveredCount});
+    }
+
     if (queue.hasWork && _isOnline) {
-      // Resume processing
       _notifyEvent('resumingPendingWork', {'pending': queue.pendingCount});
+      // App is starting in foreground, so start foreground processing
+      if (_isAppInForeground) {
+        await _startForegroundProcessing();
+      }
+    }
+  }
+
+  /// Call this when app is launched from notification to ensure foreground takeover
+  Future<void> handleNotificationLaunch() async {
+    // Tell background service to pause (if running)
+    BackgroundServiceManager.pauseProcessing();
+
+    // Small delay to let background finish current operation
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    // Cancel any progress notification since we're showing UI
+    await _notificationManager?.cancelProgress();
+
+    // Start foreground processing if there's work
+    final queue = await TaskQueueStorage.load();
+    if (queue.hasWork) {
+      await _startForegroundProcessing();
     }
   }
 

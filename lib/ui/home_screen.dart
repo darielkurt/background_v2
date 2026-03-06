@@ -6,7 +6,9 @@ import '../models/task_queue.dart';
 import '../services/sync_coordinator.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final bool launchedFromNotification;
+
+  const HomeScreen({super.key, this.launchedFromNotification = false});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -23,6 +25,13 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _setupCoordinator();
+
+    // Log if app was launched from notification
+    if (widget.launchedFromNotification) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _addToLog('App launched from notification');
+      });
+    }
   }
 
   Future<void> _setupCoordinator() async {

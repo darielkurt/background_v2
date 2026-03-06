@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:workmanager/workmanager.dart';
+import '../models/sync_task.dart' as models;
 import 'background_service.dart';
 import 'notification_manager.dart';
 import 'task_queue_storage.dart';
@@ -20,6 +21,27 @@ void callbackDispatcher() {
 
       // Check if there's pending work
       final queue = await TaskQueueStorage.load();
+
+      // Recover any tasks stuck in inProgress (app was killed mid-task)
+      int recoveredCount = 0;
+      for (final task in queue.tasks) {
+        if (task.status == models.TaskStatus.inProgress) {
+          // For tasks with files that may have been partially uploaded,
+          // mark as failed to avoid duplicate uploads
+          if (task.filePath != null) {
+            task.status = models.TaskStatus.failed;
+            task.error = 'App was terminated mid-processing';
+          } else {
+            // API-only tasks are idempotent, safe to retry
+            task.status = models.TaskStatus.pending;
+          }
+          recoveredCount++;
+        }
+      }
+      if (recoveredCount > 0) {
+        await TaskQueueStorage.save(queue);
+      }
+
       if (!queue.hasWork) {
         return true; // No work, success
       }
